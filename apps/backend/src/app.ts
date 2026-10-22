@@ -14,7 +14,10 @@ const app = express();
 app.use(helmet());
 app.use(
   cors({
-    origin: env.CORS_ORIGIN,
+    // CORS_ORIGIN may be a comma-separated list; trailing slashes never match the Origin header.
+    origin: env.CORS_ORIGIN.split(",")
+      .map((o) => o.trim().replace(/\/+$/, ""))
+      .filter(Boolean),
     credentials: true,
   }),
 );
