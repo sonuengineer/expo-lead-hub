@@ -96,12 +96,18 @@ export const publicApi = {
   findSession: (q: string) => publicClient.get("/public/find-session", { params: { q } }),
 };
 
+// Fire-and-forget ping so a sleeping backend starts waking before the user submits.
+export function warmUpBackend() {
+  axios.get(`${API_BASE_URL}/health`, { timeout: 90000 }).catch(() => {});
+}
+
 // API Methods
 export const api = {
   // Auth
   auth: {
     login: (email: string, password: string) =>
-      getApiClient().post("/auth/login", { email, password }),
+      // 90s: the free Render backend sleeps when idle and takes ~60s to wake.
+      getApiClient().post("/auth/login", { email, password }, { timeout: 90000 }),
     register: (email: string, password: string, name: string) =>
       getApiClient().post("/auth/register", { email, password, name }),
     logout: () => getApiClient().post("/auth/logout"),

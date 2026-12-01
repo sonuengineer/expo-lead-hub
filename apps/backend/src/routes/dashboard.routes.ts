@@ -112,4 +112,30 @@ router.get(
   }),
 );
 
+// ── GET /api/dashboard/metrics ──────────────────────
+// Headline numbers (leads, events, OCR share, email capture) for reports/portfolio.
+router.get(
+  "/metrics",
+  asyncHandler(async (_req: Request, res: Response) => {
+    const [totalLeads, events, bySource, withEmail] = await Promise.all([
+      prisma.lead.count(),
+      prisma.event.count(),
+      prisma.lead.groupBy({ by: ["source"], _count: { _all: true } }),
+      prisma.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM leads WHERE COALESCE(raw_form_data->>'email', '') <> ''`,
+    ]);
+    const count = (s: string) => bySource.find((g) => g.source === s)?._count._all ?? 0;
+    const emailLeads = Number(withEmail[0]?.n ?? 0);
+    const pct = (n: number) => (totalLeads ? Math.round((n / totalLeads) * 100) : 0);
+    res.json({
+      totalLeads,
+      events,
+      ocrLeads: count("OCR_SCAN"),
+      ocrSharePct: pct(count("OCR_SCAN")),
+      manualLeads: count("MANUAL"),
+      qrLeads: count("QR_SCAN"),
+      emailCapturePct: pct(emailLeads),
+    });
+  }),
+);
+
 export { router as dashboardRouter };

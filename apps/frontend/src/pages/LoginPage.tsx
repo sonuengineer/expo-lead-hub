@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
 import { useAuthStore } from "../stores/auth.store";
-import { api, initializeApiClient } from "../lib/api-client";
+import { api, initializeApiClient, warmUpBackend } from "../lib/api-client";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email"),
@@ -18,6 +18,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { setTokens, setUser } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
 
   const {
     register,
@@ -43,7 +47,11 @@ export function LoginPage() {
       toast.success("Logged in successfully!");
       navigate("/dashboard");
     } catch (error: any) {
-      const message = error.response?.data?.message || "Login failed";
+      const message =
+        error.response?.data?.message ||
+        (error.code === "ECONNABORTED"
+          ? "Server is waking up, please try again in a moment"
+          : "Login failed");
       toast.error(message);
     } finally {
       setIsLoading(false);
@@ -54,7 +62,7 @@ export function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">MMD 2026</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Expo Lead Hub</h1>
           <p className="text-gray-600 mt-2">Admin Dashboard</p>
         </div>
 
