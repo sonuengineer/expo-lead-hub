@@ -8,6 +8,7 @@ import { asyncHandler } from "../utils/async-handler";
 import { ocrManager } from "../services/ocr.service";
 import { parseCardWithAI } from "../services/card-parser.service";
 import { notifyLeadReceived } from "../services/notification.service";
+import { settingWithDefault } from "../services/settings.service";
 import { newPlayToken, playLink } from "../utils/play-link";
 
 const router = Router();
@@ -228,6 +229,7 @@ router.post(
       lead,
       playToken,
       playLink: playLink(playToken),
+      playAfterCapture: settingWithDefault("PLAY_AFTER_CAPTURE") !== "off",
       message: "Lead created from OCR scan and queued for sync",
     });
   }),

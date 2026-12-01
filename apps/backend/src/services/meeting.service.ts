@@ -43,7 +43,7 @@ export async function bookMeeting(lead: LeadForMeeting, date: string, time: stri
   if (emailService.isEmailConfigured()) {
     if (email) {
       void emailService
-        .sendEmail(email, "Your meeting with Rath Infotech is confirmed", buildMeetingEmail({ name, company, datetime }))
+        .sendEmail(email, "Your meeting with Rath Infotech is confirmed", buildMeetingEmail({ name, company, datetime, event: lead.event?.name || "our stall" }))
         .catch((e) => console.error("[meeting] visitor email failed:", (e as Error)?.message));
     }
     const notify = setting("MEETING_NOTIFY_EMAIL") || "sales@rathinfotech.com";

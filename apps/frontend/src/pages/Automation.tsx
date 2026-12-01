@@ -273,7 +273,7 @@ export function AutomationPage() {
 
   const testMutation = useMutation({
     mutationFn: (phone: string) =>
-      api.notifications.whatsappTest({ phone, message: "Test message from Rath Infotech · MMD 2026" }),
+      api.notifications.whatsappTest({ phone, message: "Test message from Rath Infotech" }),
     onSuccess: () => toast.success("Test message sent"),
     onError: (e: any) => toast.error(e?.response?.data?.message ?? "Test failed"),
   });
@@ -284,13 +284,13 @@ export function AutomationPage() {
     onError: (e: any) => toast.error(e?.response?.data?.message ?? "Test failed"),
   });
 
-  const events: { id: string; name: string }[] = eventsQuery.data?.events ?? [];
+  const events: { id: string; name: string; status?: string }[] = eventsQuery.data?.events ?? [];
 
-  // Default the selector to MMD 2026 (or the first event) once events load.
+  // Default the selector to the active event (or the first event) once events load.
   useEffect(() => {
     if (!eventId && events.length) {
-      const mmd = events.find((e) => /mmd\s*2026/i.test(e.name));
-      setEventId(mmd?.id ?? events[0]!.id);
+      const active = events.find((e) => e.status === "ACTIVE");
+      setEventId(active?.id ?? events[0]!.id);
     }
   }, [events, eventId]);
 

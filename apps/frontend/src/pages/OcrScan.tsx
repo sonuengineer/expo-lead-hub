@@ -190,7 +190,7 @@ export function OcrScanPage() {
         source: manual ? "MANUAL" : "OCR_SCAN",
       }),
     onSuccess: (res: any) => {
-      setPlayToken(res?.data?.playToken ?? null);
+      setPlayToken(res?.data?.playAfterCapture === true ? (res?.data?.playToken ?? null) : null);
       setDone(true);
     },
     onError: (err: any) => toast.error(err?.response?.data?.message ?? "Submit failed"),
@@ -339,7 +339,7 @@ export function OcrScanPage() {
           submitMutation.mutate(values, {
             onSuccess: (res: any) => {
               const token = res?.data?.playToken;
-              if (token) navigate(`/play/${token}`);
+              if (token && res?.data?.playAfterCapture === true) navigate(`/play/${token}`);
             },
           });
         }}

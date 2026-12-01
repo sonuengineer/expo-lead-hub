@@ -48,7 +48,7 @@ See your full AI Visibility report: {reportLink}`;
 // Meeting confirmation email — its own copy + signature (distinct from reports).
 export const DEFAULT_MEETING_TEMPLATE = `Hi {name},
 
-Thank you for visiting Rath Infotech at MMD 2026! Your meeting is confirmed:
+Thank you for visiting Rath Infotech at {event}! Your meeting is confirmed:
 
 🗓  {datetime}
 
@@ -69,6 +69,7 @@ const DEFAULTS: Record<string, string> = {
   GEMINI_TTS_VOICE: "Kore",
   DATAFORSEO_AI_MENTIONS: "on",
   LEAD_NOTIFICATIONS: "on",
+  PLAY_AFTER_CAPTURE: "off",
 };
 
 // The integration credentials that can be managed from the portal.
@@ -113,6 +114,14 @@ export const SETTINGS: SettingDef[] = [
     type: "select",
     options: ["on", "off"],
     hint: "‘off’ = capture only (lead saves to the DB, nothing else runs). The manual ‘Sync to Sheet’ button still works.",
+  },
+  {
+    key: "PLAY_AFTER_CAPTURE",
+    label: "After capture: open the games screen",
+    group: "Booth",
+    type: "select",
+    options: ["on", "off"],
+    hint: "‘off’ = show ‘Lead captured’ + ‘Capture another’ instead of the AI score / profit calculator games.",
   },
   {
     key: "AI_VOICE_PROVIDER",
@@ -160,7 +169,7 @@ export const SETTINGS: SettingDef[] = [
     label: "Meeting confirmation email (to the visitor)",
     group: "Meeting emails",
     type: "textarea",
-    hint: "Placeholders: {name} {company} {datetime}. The meeting signature below is added automatically.",
+    hint: "Placeholders: {name} {company} {event} {datetime}. The meeting signature below is added automatically.",
   },
   {
     key: "EMAIL_MEETING_SIGNATURE",
