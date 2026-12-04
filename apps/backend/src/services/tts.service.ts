@@ -1,5 +1,6 @@
 import { geminiKeys, setting } from "./settings.service";
 import { alertOwnerOnKeyError } from "./owner-alert.service";
+import { geminiEndpoint } from "./gemini.service";
 
 // Gemini text-to-speech for the audit narration. Uses the same Gemini key(s)
 // (no separate vendor / card). Returns a playable WAV data URL, or null so the
@@ -46,14 +47,15 @@ export async function synthesizeSpeech(text: string): Promise<string | null> {
   const voice = setting("GEMINI_TTS_VOICE") || "Kore";
   const keys = geminiKeys();
   let lastErr = "";
+  const { baseUrl, headers } = geminiEndpoint();
 
   for (const key of keys) {
     try {
       const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
+        `${baseUrl}/v1beta/models/${TTS_MODEL}:generateContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key, ...headers },
           body: JSON.stringify({
             contents: [{ parts: [{ text: clean }] }],
             generationConfig: {

@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import axios from "axios";
 import { z } from "zod";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiRequestOptions } from "../services/gemini.service";
 import { authenticate } from "../middleware/auth";
 import { AppError } from "../middleware/error-handler";
 import { asyncHandler } from "../utils/async-handler";
@@ -62,7 +63,10 @@ router.post(
       if (which === "gemini") {
         const key = setting("GEMINI_API_KEY");
         if (!key) throw new AppError(400, "No Gemini key set");
-        const model = new GoogleGenerativeAI(key).getGenerativeModel({ model: setting("GEMINI_MODEL") || "gemini-1.5-flash" });
+        const model = new GoogleGenerativeAI(key).getGenerativeModel(
+          { model: setting("GEMINI_MODEL") || "gemini-1.5-flash" },
+          geminiRequestOptions(),
+        );
         await model.generateContent("ping");
         return res.json({ ok: true, detail: "Gemini responded" });
       }

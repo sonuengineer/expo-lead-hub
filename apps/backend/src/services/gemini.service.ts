@@ -1,10 +1,23 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { setting, geminiKeys } from "./settings.service";
+import { env } from "../config/env";
 import { AppError } from "../middleware/error-handler";
 import { alertOwnerOnKeyError } from "./owner-alert.service";
 
 // Errors that mean "this key is unusable" — try the next key instead of failing.
 const KEY_ERR = /quota|429|exhausted|rate.?limit|invalid.*key|api key|permission|403|401|unauthor|billing|credit/i;
+
+// Where Gemini requests go: Google directly, or the relay when GEMINI_BASE_URL is set.
+export function geminiEndpoint(): { baseUrl: string; headers: Record<string, string> } {
+  const relay = env.GEMINI_BASE_URL?.replace(/\/+$/, "");
+  if (!relay) return { baseUrl: "https://generativelanguage.googleapis.com", headers: {} };
+  return { baseUrl: relay, headers: { "x-relay-secret": env.GEMINI_RELAY_SECRET ?? "" } };
+}
+
+export function geminiRequestOptions() {
+  const { baseUrl, headers } = geminiEndpoint();
+  return { baseUrl, customHeaders: headers };
+}
 
 // Run a Gemini call with automatic key fallback: primary → backup 1 → backup 2.
 // Only key/quota errors trigger a fallback; a real error (bad request, etc.)
@@ -20,7 +33,10 @@ export async function withGeminiModel<T>(
   let lastErr: any;
   for (let i = 0; i < keys.length; i++) {
     try {
-      const model = new GoogleGenerativeAI(keys[i]!).getGenerativeModel({ model: modelName, generationConfig });
+      const model = new GoogleGenerativeAI(keys[i]!).getGenerativeModel(
+        { model: modelName, generationConfig },
+        geminiRequestOptions(),
+      );
       return await fn(model);
     } catch (e: any) {
       lastErr = e;

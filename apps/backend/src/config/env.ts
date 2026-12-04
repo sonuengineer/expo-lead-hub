@@ -19,6 +19,9 @@ const envSchema = z.object({
   GEMINI_API_KEY_4: z.string().optional(), // backup 3
   GEMINI_API_KEY_5: z.string().optional(), // backup 4
   GEMINI_MODEL: z.string().default("gemini-3.1-flash-lite"),
+  // Set both to route Gemini through the Vercel relay (see frontend/api/gemini-relay.ts)
+  GEMINI_BASE_URL: z.string().optional(),
+  GEMINI_RELAY_SECRET: z.string().optional(),
   AI_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(3), // roasts running at once; rest queue
   PAGESPEED_API_KEY: z.string().optional(), // optional; PSI works without one at lower rate limits
   PAGESPEED_API_KEY_2: z.string().optional(), // backup 1
