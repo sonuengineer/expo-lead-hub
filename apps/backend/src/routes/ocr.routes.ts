@@ -10,6 +10,7 @@ import { parseCardWithAI } from "../services/card-parser.service";
 import { notifyLeadReceived } from "../services/notification.service";
 import { settingWithDefault } from "../services/settings.service";
 import { newPlayToken, playLink } from "../utils/play-link";
+import { isSameContact } from "../utils/lead-match";
 
 const router = Router();
 
@@ -39,6 +40,8 @@ const submitOcrLeadSchema = z.object({
   submittedBy: z.string().uuid("Invalid user ID"),
   // "MANUAL" when staff typed the lead by hand (no card scan); default OCR_SCAN.
   source: z.enum(["OCR_SCAN", "MANUAL"]).default("OCR_SCAN"),
+  // Set after the user confirms the "already added" warning.
+  allowDuplicate: z.boolean().default(false),
 });
 
 // All OCR routes require authentication and STAFF+ role
@@ -166,6 +169,30 @@ router.post(
 
     if (!form) {
       throw new AppError(400, "Form not found or inactive");
+    }
+
+    // Warn (not block) when this event already has the same email or mobile.
+    // Matched in code: the values live inside JSON and an event holds only a few hundred leads.
+    if (!payload.allowDuplicate) {
+      const captured = await prisma.lead.findMany({
+        where: { eventId },
+        select: { rawFormData: true, createdAt: true, submittedByUser: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      });
+      const match = captured.find((l) => isSameContact(formData, (l.rawFormData ?? {}) as Record<string, unknown>));
+      if (match) {
+        const existing = (match.rawFormData ?? {}) as Record<string, unknown>;
+        res.status(409).json({
+          message: "This contact is already added to this event",
+          duplicate: {
+            name: String(existing.contact_person ?? ""),
+            company: String(existing.company_name ?? ""),
+            addedBy: match.submittedByUser?.name ?? "",
+            addedAt: match.createdAt,
+          },
+        });
+        return;
+      }
     }
 
     // Create lead with OCR data

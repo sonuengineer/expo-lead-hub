@@ -177,8 +177,9 @@ export function OcrScanPage() {
   };
 
   const submitMutation = useMutation({
-    mutationFn: (formData: Record<string, unknown>) =>
+    mutationFn: ({ formData, allowDuplicate }: { formData: Record<string, unknown>; allowDuplicate?: boolean }) =>
       api.ocr.submit({
+        allowDuplicate,
         eventId,
         boothId,
         visitorTypeId,
@@ -190,10 +191,25 @@ export function OcrScanPage() {
         source: manual ? "MANUAL" : "OCR_SCAN",
       }),
     onSuccess: (res: any) => {
-      setPlayToken(res?.data?.playAfterCapture === true ? (res?.data?.playToken ?? null) : null);
+      const token = res?.data?.playAfterCapture === true ? (res?.data?.playToken ?? null) : null;
+      setPlayToken(token);
       setDone(true);
+      // Games enabled: go straight into the game on THIS screen (single booth iPad).
+      if (token) navigate(`/play/${token}`);
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message ?? "Submit failed"),
+    onError: (err: any, vars): void => {
+      const dup = err?.response?.status === 409 ? err.response.data?.duplicate : null;
+      if (!dup) {
+        toast.error(err?.response?.data?.message ?? "Submit failed");
+        return;
+      }
+      const who = [dup.name, dup.company].filter(Boolean).join(", ") || "This contact";
+      const when = new Date(dup.addedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+      const by = dup.addedBy ? ` by ${dup.addedBy}` : "";
+      if (window.confirm(`${who} was already added${by} on ${when}.\n\nSave anyway?`)) {
+        submitMutation.mutate({ ...vars, allowDuplicate: true });
+      }
+    },
   });
 
   const reset = () => {
@@ -333,16 +349,7 @@ export function OcrScanPage() {
         key={`${scan ? scanKey : "manual"}-${bniNonce}`}
         fields={formFields}
         submitting={submitMutation.isPending}
-        onSubmit={(values) => {
-          // Save the lead, then go straight into the game on THIS screen (single
-          // booth iPad). "Back to home" on the game returns for the next capture.
-          submitMutation.mutate(values, {
-            onSuccess: (res: any) => {
-              const token = res?.data?.playToken;
-              if (token && res?.data?.playAfterCapture === true) navigate(`/play/${token}`);
-            },
-          });
-        }}
+        onSubmit={(values) => submitMutation.mutate({ formData: values })}
       />
     );
   };
